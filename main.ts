@@ -86,6 +86,18 @@ function score(c: Candidate): number {
 const ranked = [...candidates].sort((a, b) => score(b) - score(a));
 const pick = ranked[0];
 
+// The gate is strict — one emoji, nothing else — so prove the pick is
+// exactly one grapheme before writing it. A multi-code-point emoji such
+// as 🧑‍🦳 is one grapheme but several code points, so count graphemes,
+// not code points; and refuse anything outside the emoji ranges rather
+// than shipping a letter or a digit by mistake.
+const graphemes = [...new Intl.Segmenter("en", { granularity: "grapheme" }).segment(pick.emoji)];
+const isEmoji = /^\p{Extended_Pictographic}$/u.test(pick.emoji);
+if (graphemes.length !== 1 || !isEmoji) {
+  console.error(`refusing to write invalid pick: ${JSON.stringify(pick.emoji)}`);
+  process.exit(1);
+}
+
 // The gate: exactly one emoji and nothing else — no words, no newline,
 // no other characters.
 mkdirSync("/output", { recursive: true });
